@@ -1,0 +1,1 @@
+enum GameStatus { ready, running, paused, timeUp, finished }
