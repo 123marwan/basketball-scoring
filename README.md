@@ -1,3 +1,19 @@
+# Basketball Scoring App (Flutter)
+
+A courtside scoreboard for a single basketball game: two teams, game clock, shot clock, fouls, timeouts, player rosters and a full-time summary. Arabic RTL interface with a dark theme.
+
+- Live score and game clock with start, pause, resume and per-period reset, plus undo for game actions
+- 24-second shot clock that resets to 24 on a score change and stops when the game clock is paused or a timeout is taken
+- Per-quarter team fouls with a Bonus indicator at 5, and timeouts that pause the clock
+- 12-player rosters per team with 5 on court, player fouls and substitutions that keep each player's points and fouls
+- Quarter-by-quarter score table, overtime when the score is tied after Q4, and an end-of-game summary with winner, margin and top scorers
+
+Stack: Flutter 3 / Dart 3, Material 3, ChangeNotifier-based state (`GameController`) over a pure-Dart `GameEngine` use case, split into `domain` / `presentation` / `core` layers, with `wakelock_plus`, `google_fonts` (Cairo) and `flutter_localizations` for Arabic RTL. Unit and widget tests live in `test/`.
+
+Run: `flutter pub get`, then `flutter run`. Tests: `flutter test`.
+
+---
+
 # سلة سكور | Basketball Scoreboard
 
 تطبيق Flutter/Dart لإدارة وحساب نتائج مباريات كرة السلة، بواجهة عربية (RTL) وثيم داكن، مع دعم الموبايل والتابلت.
