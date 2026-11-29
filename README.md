@@ -2,6 +2,22 @@
 
 تطبيق Flutter/Dart لإدارة وحساب نتائج مباريات كرة السلة، بواجهة عربية (RTL) وثيم داكن، مع دعم الموبايل والتابلت.
 
+## لقطات الشاشة
+
+<p align="center">
+  <img src="screenshots/setup.png" alt="شاشة الإعداد" width="270"/>
+  <img src="screenshots/quarters.png" alt="تفصيل الكورترات" width="270"/>
+</p>
+<p align="center">
+  <img src="screenshots/game.png" alt="شاشة المباراة أثناء اللعب" width="85%"/>
+</p>
+<p align="center">
+  <img src="screenshots/players.png" alt="قائمة اللاعبين على الملعب" width="85%"/>
+</p>
+<p align="center">
+  <img src="screenshots/summary.png" alt="ملخص نهاية المباراة" width="85%"/>
+</p>
+
 ## نظرة عامة
 
 يوفر التطبيق لوحة نتائج احترافية لمباراة كرة سلة بين فريقين، مع مؤقت المباراة، ساعة الهجمة 24 ثانية، إدارة الفاولات والتايم أوت، قائمة لاعبين لكل فريق، وملخص نهاية المباراة.
