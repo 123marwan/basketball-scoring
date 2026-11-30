@@ -32,10 +32,11 @@ class QuarterSelector extends StatelessWidget {
     else if (isPast) { text = AppColors.mute; side = const BorderSide(color: AppColors.line); }
     else { text = AppColors.mute.withOpacity(0.4); side = BorderSide(color: AppColors.line.withOpacity(0.4)); }
     final inner = Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), child: Text(label, style: TextStyle(color: text, fontWeight: FontWeight.w700)));
+    final tappable = InkWell(borderRadius: BorderRadius.circular(999), onTap: () => c.selectPeriod(index), child: inner);
     if (!dashed) {
-      return Container(decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: side == null ? null : Border.fromBorderSide(side)), child: inner);
+      return Material(color: Colors.transparent, child: Ink(decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(999), border: side == null ? null : Border.fromBorderSide(side)), child: tappable));
     }
-    return CustomPaint(painter: _DashedRRectPainter(color: isCurrent ? const Color(0xFFEEF1FA) : (isPast ? AppColors.line : AppColors.line.withOpacity(0.4)), fill: isCurrent ? const Color(0xFFEEF1FA) : null), child: inner);
+    return Material(color: Colors.transparent, child: CustomPaint(painter: _DashedRRectPainter(color: isCurrent ? const Color(0xFFEEF1FA) : (isPast ? AppColors.line : AppColors.line.withOpacity(0.4)), fill: isCurrent ? const Color(0xFFEEF1FA) : null), child: tappable));
   }
 }
 

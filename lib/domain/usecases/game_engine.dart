@@ -35,7 +35,7 @@ class GameEngine {
       periods[state.current] = p.copyWith(b: (p.b + n).clamp(0, 1 << 30));
     }
     var rosters = _copyRosters();
-    if (playerId != null && n > 0) {
+    if (playerId != null && n != 0) {
       rosters = _addPlayerPoints(rosters, team, playerId, n);
     }
     state = state.copyWith(periods: periods, rosters: rosters, shotClockMs: 24000);
@@ -99,7 +99,9 @@ class GameEngine {
     if (state.status == GameStatus.finished) return;
     final r = state.rosters[team];
     if (!r.activeIds.contains(outId) || r.activeIds.contains(inId)) return;
-    if (!r.players.any((p) => p.id == inId)) return;
+    final inP = r.players.where((p) => p.id == inId).toList();
+    if (inP.isEmpty) return;
+    if (inP.first.fouls >= 5) return;
     _pushHistory();
     final rosters = _copyRosters();
     final active = List<String>.from(rosters[team].activeIds);
@@ -108,6 +110,13 @@ class GameEngine {
     active[idx] = inId;
     rosters[team] = rosters[team].copyWith(activeIds: active);
     state = state.copyWith(rosters: rosters);
+  }
+
+  void selectPeriod(int index) {
+    if (index < 0 || index >= state.periods.length) return;
+    if (index == state.current) return;
+    _pushHistory();
+    state = state.copyWith(current: index, status: state.status == GameStatus.running ? GameStatus.paused : state.status);
   }
 
   void renamePlayer(int team, String playerId, String newName) {

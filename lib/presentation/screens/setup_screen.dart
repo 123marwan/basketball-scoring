@@ -16,6 +16,7 @@ class SetupScreen extends StatefulWidget {
 class _SetupScreenState extends State<SetupScreen> with SingleTickerProviderStateMixin {
   late final TextEditingController _aCtrl; late final TextEditingController _bCtrl;
   late int _quarter; late int _ot; late int _timeouts;
+  late ScoreInputMode _scoreInputMode;
   late final AnimationController _ballCtrl; late final Animation<double> _ballAnim;
 
   @override
@@ -24,7 +25,7 @@ class _SetupScreenState extends State<SetupScreen> with SingleTickerProviderStat
     final init = widget.initial;
     _aCtrl = TextEditingController(text: init?.nameA ?? '');
     _bCtrl = TextEditingController(text: init?.nameB ?? '');
-    _quarter = init?.quarterMinutes ?? 10; _ot = init?.overtimeMinutes ?? 5; _timeouts = init?.timeoutsPerTeam ?? 5;
+    _quarter = init?.quarterMinutes ?? 10; _ot = init?.overtimeMinutes ?? 5; _timeouts = init?.timeoutsPerTeam ?? 5; _scoreInputMode = init?.scoreInputMode ?? ScoreInputMode.scroll;
     _ballCtrl = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
     _ballAnim = CurvedAnimation(parent: _ballCtrl, curve: Curves.bounceOut);
     _ballCtrl.forward();
@@ -37,7 +38,7 @@ class _SetupScreenState extends State<SetupScreen> with SingleTickerProviderStat
     var nameA = _aCtrl.text.trim(); var nameB = _bCtrl.text.trim();
     if (nameA.isEmpty) nameA = AppStrings.teamA; if (nameB.isEmpty) nameB = AppStrings.teamB;
     if (nameA == nameB) nameB = '$nameB (2)';
-    final config = GameConfig(nameA: nameA, nameB: nameB, quarterMinutes: _quarter, overtimeMinutes: _ot, timeoutsPerTeam: _timeouts);
+    final config = GameConfig(nameA: nameA, nameB: nameB, quarterMinutes: _quarter, overtimeMinutes: _ot, timeoutsPerTeam: _timeouts, scoreInputMode: _scoreInputMode);
     Navigator.of(context).pushReplacement(PageRouteBuilder(transitionDuration: const Duration(milliseconds: 400), pageBuilder: (_, __, ___) => GameScreen(config: config), transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child)));
   }
 
@@ -81,6 +82,13 @@ class _SetupScreenState extends State<SetupScreen> with SingleTickerProviderStat
           const SizedBox(height: AppSpacing.s16),
           const Text(AppStrings.setupTimeouts, style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 8),
           _chips(const [3,5], _timeouts, (v) => _timeouts = v, (v) => '$v'),
+          const SizedBox(height: AppSpacing.s16),
+          const Text(AppStrings.scoreInputMethod, style: TextStyle(fontWeight: FontWeight.w700)), const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: ScoreInputMode.values.map((m) {
+            final sel = m == _scoreInputMode;
+            final label = m == ScoreInputMode.scroll ? AppStrings.scrollMode : AppStrings.buttonsMode;
+            return ChoiceChip(label: Text(label), selected: sel, onSelected: (_) => setState(() => _scoreInputMode = m), selectedColor: AppColors.text, backgroundColor: AppColors.panelAlt, labelStyle: TextStyle(color: sel ? AppColors.bg : AppColors.text, fontWeight: FontWeight.w700), side: BorderSide(color: sel ? AppColors.text : AppColors.line), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)), showCheckmark: false);
+          }).toList()),
         ])),
         const SizedBox(height: AppSpacing.s24),
         Material(color: Colors.white, borderRadius: BorderRadius.circular(12), child: InkWell(borderRadius: BorderRadius.circular(12), onTap: _start, child: Container(height: 52, width: double.infinity, alignment: Alignment.center, child: const Text(AppStrings.startMatch, style: TextStyle(color: AppColors.bg, fontSize: 18, fontWeight: FontWeight.w700))))),

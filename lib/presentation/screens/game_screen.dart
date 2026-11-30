@@ -70,19 +70,10 @@ class _GameScreenState extends State<GameScreen> {
   Future<void> _confirmResetPeriod() async { final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text(AppStrings.resetPeriodTitle), content: const Text(AppStrings.resetPeriodBody), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(AppStrings.cancel)), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(AppStrings.confirm))])); if (ok == true) c.resetPeriod(); }
   Future<void> _confirmResetGame() async { final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text(AppStrings.resetMatchTitle), content: const Text(AppStrings.resetMatchBody), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(AppStrings.cancel)), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(AppStrings.confirm))])); if (ok == true) { _resultShown = false; c.resetGame(); } }
   Future<void> _confirmNewMatch() async { if (_started && c.state.status != GameStatus.finished) { final ok = await showDialog<bool>(context: context, builder: (ctx) => AlertDialog(title: const Text(AppStrings.exitMatchTitle), content: const Text(AppStrings.exitMatchBody), actions: [TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(AppStrings.continueMatch)), TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(AppStrings.exit))])); if (ok != true) return; } _goNewMatch(); }
-  void _goNewMatch() { final s = c.state; final cfg = GameConfig(nameA: s.nameA, nameB: s.nameB, quarterMinutes: s.config.quarterMinutes, overtimeMinutes: s.config.overtimeMinutes, timeoutsPerTeam: s.config.timeoutsPerTeam); Navigator.of(context).pushReplacement(PageRouteBuilder(transitionDuration: const Duration(milliseconds: 400), pageBuilder: (_, __, ___) => SetupScreen(initial: cfg), transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child))); }
+  void _goNewMatch() { final s = c.state; final cfg = GameConfig(nameA: s.nameA, nameB: s.nameB, quarterMinutes: s.config.quarterMinutes, overtimeMinutes: s.config.overtimeMinutes, timeoutsPerTeam: s.config.timeoutsPerTeam, scoreInputMode: s.config.scoreInputMode); Navigator.of(context).pushReplacement(PageRouteBuilder(transitionDuration: const Duration(milliseconds: 400), pageBuilder: (_, __, ___) => SetupScreen(initial: cfg), transitionsBuilder: (_, anim, __, child) => FadeTransition(opacity: anim, child: child))); }
 
-  void _applyOrientation(BuildContext context) {
-    SystemChrome.setPreferredOrientations([
-      DeviceOrientation.landscapeLeft,
-      DeviceOrientation.landscapeRight,
-    ]);
-  }
-  @override
-  void didChangeDependencies() { super.didChangeDependencies(); _applyOrientation(context); }
   @override
   void dispose() {
-    SystemChrome.setPreferredOrientations(DeviceOrientation.values);
     c.removeListener(_onChange);
     c.dispose();
     super.dispose();

@@ -116,6 +116,14 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
+  void selectPeriod(int index) {
+    if (index < 0 || index >= state.periods.length) return;
+    if (index == state.current) return;
+    if (state.status == GameStatus.running) _pauseTimersOnly();
+    _engine.selectPeriod(index);
+    notifyListeners();
+  }
+
   void setScore(int team, int newScore) {
     if (state.status == GameStatus.finished) return;
     _engine.setScore(team, newScore);

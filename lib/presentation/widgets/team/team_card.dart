@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../../core/constants/app_strings.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../domain/entities/game_config.dart';
 import '../../../domain/entities/player.dart';
 import '../../../domain/enums/game_status.dart';
 import '../../controllers/game_controller.dart';
@@ -43,7 +44,10 @@ class _TeamCardState extends State<TeamCard> {
           TextField(controller: _nameCtrl, focusNode: _focus, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700), decoration: const InputDecoration(border: InputBorder.none, isDense: true, contentPadding: EdgeInsets.symmetric(vertical: 4)), onChanged: (v) => c.rename(team, v)),
           _dash(),
           const SizedBox(height: 8),
-          _ScoreWheel(score: score, color: color, enabled: !finished, onChanged: (v) => c.setScore(team, v)),
+          if (s.config.scoreInputMode == ScoreInputMode.buttons)
+            _ScoreButtons(score: score, color: color, enabled: !finished, onAdd: (n) => c.addPoints(team, n), onSet: (v) => c.setScore(team, v))
+          else
+            _ScoreWheel(score: score, color: color, enabled: !finished, onChanged: (v) => c.setScore(team, v)),
           const SizedBox(height: 8),
           _dash(),
           const SizedBox(height: AppSpacing.s12),
@@ -122,6 +126,61 @@ class _ScoreWheelState extends State<_ScoreWheel> {
   }
 }
 
+class _ScoreButtons extends StatelessWidget {
+  final int score;
+  final Color color;
+  final bool enabled;
+  final void Function(int delta) onAdd;
+  final void Function(int value) onSet;
+  const _ScoreButtons({required this.score, required this.color, required this.enabled, required this.onAdd, required this.onSet});
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = MediaQuery.of(context).disableAnimations;
+    final w = MediaQuery.of(context).size.width;
+    final size = (w * 0.18).clamp(72.0, 120.0);
+    Widget btn(String label, int delta, {bool filled = true}) {
+      final bg = filled ? color : Colors.transparent;
+      final fg = filled ? AppColors.bg : AppColors.text;
+      return Expanded(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Material(
+            color: bg,
+            borderRadius: BorderRadius.circular(12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: enabled ? () { if (delta < 0) { onSet((score + delta).clamp(0, 999)); } else { onAdd(delta); } } : null,
+              child: Container(
+                height: 52,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: filled ? null : Border.all(color: AppColors.line)),
+                child: Text(label, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: fg)),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    return Column(children: [
+      Container(
+        height: size + 18,
+        width: double.infinity,
+        decoration: BoxDecoration(color: AppColors.panelAlt.withOpacity(0.35), borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.line)),
+        child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Directionality(textDirection: TextDirection.ltr, child: AnimatedSwitcher(
+          duration: reduce ? Duration.zero : const Duration(milliseconds: 180),
+          transitionBuilder: (child, anim) => ScaleTransition(scale: Tween<double>(begin: 0.9, end: 1).animate(anim), child: FadeTransition(opacity: anim, child: child)),
+          child: Text('$score', key: ValueKey(score), style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, color: color, fontFeatures: const [FontFeature.tabularFigures()])),
+        )))),
+      ),
+      const SizedBox(height: 10),
+      Row(children: [btn('+1', 1), btn('+2', 2), btn('+3', 3)]),
+      const SizedBox(height: 8),
+      Row(children: [btn('-1', -1, filled: false), btn('-2', -2, filled: false), btn('-3', -3, filled: false)]),
+    ]);
+  }
+}
+
 class _FoulCounter extends StatelessWidget {
   final GameController c; final int team; final int fouls; final bool bonus; final String name; final bool enabled;
   const _FoulCounter({required this.c, required this.team, required this.fouls, required this.bonus, required this.name, required this.enabled});
@@ -163,6 +222,7 @@ class _RosterPanel extends StatelessWidget {
 
   void _foulOptions(BuildContext context, Player p) {
     if (!enabled) return;
+    final fouledOut = p.fouls >= 5;
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.panel,
@@ -173,39 +233,28 @@ class _RosterPanel extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('أخطاء اللاعب: ${p.name} (إجمالي الفاولات: ${p.fouls})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text('${AppStrings.commitFoul}: ${p.name} (${p.fouls})', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              if (fouledOut) ...[
+                const SizedBox(height: 8),
+                const Text(AppStrings.fouledOut, style: TextStyle(color: AppColors.danger, fontWeight: FontWeight.w700)),
+              ],
               const SizedBox(height: 16),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.danger,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  if (!fouledOut)
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                      onPressed: () { Navigator.pop(ctx); _commitFoul(context, p); },
+                      icon: const Icon(Icons.add),
+                      label: const Text('+1', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
-                    onPressed: () {
-                      Navigator.pop(ctx);
-                      _commitFoul(context, p);
-                    },
-                    icon: const Icon(Icons.add),
-                    label: const Text('تسجيل فاول (+1)', style: TextStyle(fontWeight: FontWeight.w700)),
-                  ),
                   if (p.fouls > 0)
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.panelAlt,
-                        foregroundColor: AppColors.text,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {
-                        Navigator.pop(ctx);
-                        _removeFoul(context, p);
-                      },
+                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.panelAlt, foregroundColor: AppColors.text, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                      onPressed: () { Navigator.pop(ctx); _removeFoul(context, p); },
                       icon: const Icon(Icons.remove),
-                      label: const Text('إلغاء فاول (-1)', style: TextStyle(fontWeight: FontWeight.w700)),
+                      label: const Text('-1', style: TextStyle(fontWeight: FontWeight.w700)),
                     ),
                 ],
               ),
@@ -218,29 +267,22 @@ class _RosterPanel extends StatelessWidget {
   }
 
   void _commitFoul(BuildContext context, Player p) {
-    if (!enabled) return;
+    if (!enabled || p.fouls >= 5) return;
     c.commitPlayerFoul(team, p.id);
+    final newFouls = p.fouls + 1;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('تم تسجيل فاول على ${p.name} (إجمالي: ${p.fouls + 1})'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.commitFoul} - ${p.name} ($newFouls)'), duration: const Duration(seconds: 2)));
+    if (newFouls >= 5) {
+      Future.delayed(const Duration(milliseconds: 300), () { if (context.mounted) _sub(context, p.id, force: true); });
+    }
   }
 
   void _removeFoul(BuildContext context, Player p) {
     if (!enabled || p.fouls <= 0) return;
     c.commitPlayerFoul(team, p.id, delta: -1);
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('تم إلغاء فاول عن ${p.name} (المتبقي: ${p.fouls - 1})'),
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${AppStrings.foulWord} - ${p.name} (${p.fouls - 1})'), duration: const Duration(seconds: 2)));
   }
-
   void _addPlayerPoints(BuildContext context, Player p) {
     if (!enabled) return;
     showModalBottomSheet(
@@ -253,27 +295,22 @@ class _RosterPanel extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('إضافة نقاط للاعب: ${p.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text('${AppStrings.pointWord}: ${p.name}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [1, 2, 3].map((pts) => ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: color,
-                    foregroundColor: AppColors.bg,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              Wrap(
+                spacing: 8, runSpacing: 8, alignment: WrapAlignment.center,
+                children: [
+                  ...[1, 2, 3].map((pts) => ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: color, foregroundColor: AppColors.bg, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    onPressed: () { Navigator.pop(ctx); c.addPoints(team, pts, playerId: p.id); },
+                    child: Text('+$pts', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
+                  )),
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(backgroundColor: AppColors.panelAlt, foregroundColor: AppColors.text, padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                    onPressed: p.points > 0 ? () { Navigator.pop(ctx); c.addPoints(team, -1, playerId: p.id); } : null,
+                    child: const Text('-1', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                   ),
-                  onPressed: () {
-                    Navigator.pop(ctx);
-                    c.addPoints(team, pts, playerId: p.id);
-                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('تم تسجيل +$pts نقاط للاعب ${p.name}'), duration: const Duration(seconds: 2)),
-                    );
-                  },
-                  child: Text('+$pts', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
-                )).toList(),
+                ],
               ),
               const SizedBox(height: 8),
             ],
@@ -295,10 +332,11 @@ class _RosterPanel extends StatelessWidget {
       ...roster.activePlayers.map((p) => Container(
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-        decoration: BoxDecoration(color: AppColors.panelAlt.withOpacity(0.45), borderRadius: BorderRadius.circular(10), border: Border.all(color: AppColors.line)),
+        decoration: BoxDecoration(color: p.fouls >= 5 ? AppColors.danger.withOpacity(0.10) : AppColors.panelAlt.withOpacity(0.45), borderRadius: BorderRadius.circular(10), border: Border.all(color: p.fouls >= 5 ? AppColors.danger : AppColors.line)),
         child: LayoutBuilder(
           builder: (context, cons) {
             final isNarrow = cons.maxWidth < 240;
+            final fouledOut = p.fouls >= 5;
             final playerNameWidget = InkWell(
               onTap: enabled ? () => _editPlayerName(context, p.id, p.name) : null,
               borderRadius: BorderRadius.circular(6),
@@ -307,11 +345,12 @@ class _RosterPanel extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        p.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: fouledOut ? AppColors.danger : AppColors.text)),
+                          if (fouledOut) const Text(AppStrings.fouledOut, style: TextStyle(fontSize: 10, color: AppColors.danger, fontWeight: FontWeight.w700)),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 4),
@@ -330,8 +369,8 @@ class _RosterPanel extends StatelessWidget {
                   padding: EdgeInsets.zero,
                   visualDensity: VisualDensity.compact,
                   tooltip: AppStrings.commitFoul,
-                  onPressed: enabled ? () => _foulOptions(context, p) : null,
-                  icon: const Icon(Icons.sports_handball, color: AppColors.text),
+                  onPressed: enabled && !fouledOut ? () => _foulOptions(context, p) : null,
+                  icon: Icon(Icons.sports_handball, color: fouledOut ? AppColors.mute : AppColors.text),
                 ),
                 IconButton(
                   iconSize: 18,
@@ -349,8 +388,8 @@ class _RosterPanel extends StatelessWidget {
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                _chip('${p.points} ${AppStrings.pointWord}', color, onTap: enabled ? () => _addPlayerPoints(context, p) : null, tooltip: 'اضغط لإضافة نقاط'),
-                _chip('${p.fouls} ${AppStrings.foulWord}', p.fouls >= 5 ? AppColors.danger : AppColors.mute, onTap: enabled ? () => _foulOptions(context, p) : null, onLongPress: enabled ? () => _removeFoul(context, p) : null, tooltip: 'اضغط للتعديل أو اضغط مطولاً للإلغاء'),
+                _chip('${p.points} ${AppStrings.pointWord}', color, onTap: enabled ? () => _addPlayerPoints(context, p) : null, onLongPress: (enabled && p.points > 0) ? () { c.addPoints(team, -1, playerId: p.id); } : null, tooltip: AppStrings.removePointAction),
+                _chip('${p.fouls} ${AppStrings.foulWord}', fouledOut ? AppColors.danger : AppColors.mute, onTap: enabled && !fouledOut ? () => _foulOptions(context, p) : null, onLongPress: enabled ? () => _removeFoul(context, p) : null, tooltip: AppStrings.commitFoul),
               ],
             );
 
@@ -482,11 +521,26 @@ class _RosterPanel extends StatelessWidget {
     }
   }
 
-  Future<void> _sub(BuildContext context, String outId) async {
+  Future<void> _sub(BuildContext context, String outId, {bool force = false}) async {
     final roster = c.state.rosters[team];
-    final bench = roster.benchPlayers;
-    if (bench.isEmpty) return;
-    final inId = await showModalBottomSheet<String>(context: context, backgroundColor: AppColors.panel, builder: (ctx) => SafeArea(child: ListView(children: [Padding(padding: const EdgeInsets.all(16), child: Text(AppStrings.selectSub, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))), ...bench.map((p) => ListTile(title: Text(p.name), subtitle: Text('${p.fouls} ${AppStrings.foulWord}'), onTap: () => Navigator.pop(ctx, p.id)))])));
+    final bench = roster.benchPlayers.where((p) => p.fouls < 5).toList();
+    if (bench.isEmpty) {
+      if (force && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppStrings.fouledOut)));
+      }
+      return;
+    }
+    final inId = await showModalBottomSheet<String>(
+      context: context,
+      isDismissible: !force,
+      enableDrag: !force,
+      backgroundColor: AppColors.panel,
+      builder: (ctx) => SafeArea(child: ListView(shrinkWrap: true, children: [
+        Padding(padding: const EdgeInsets.all(16), child: Text(force ? AppStrings.fouledOut : AppStrings.selectSub, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700))),
+        if (force) const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('اختر بديلًا للاعب الذي أكمل 5 أخطاء', style: TextStyle(color: AppColors.mute))),
+        ...bench.map((p) => ListTile(title: Text(p.name), subtitle: Text('${p.fouls} ${AppStrings.foulWord}'), onTap: () => Navigator.pop(ctx, p.id))),
+      ])),
+    );
     if (inId != null) c.substitutePlayer(team, outId, inId);
   }
 }

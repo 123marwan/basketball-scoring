@@ -95,7 +95,7 @@ class _ClockPanelState extends State<ClockPanel> with TickerProviderStateMixin {
         child: Column(children: [
           const Text(AppStrings.shotClock, style: TextStyle(fontSize: 11, color: AppColors.mute, fontWeight: FontWeight.w700)),
           Directionality(textDirection: TextDirection.ltr, child: Text('$shotSec', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: color, fontFeatures: const [FontFeature.tabularFigures()]))),
-          _miniBtn('إعادة 24 ثانية', () => c.resetShotClock(24000), isPrimary: true),
+          Row(mainAxisSize: MainAxisSize.min, children: [_miniBtn(AppStrings.reset24, () => c.resetShotClock(24000), isPrimary: true), const SizedBox(width: 6), _miniBtn(AppStrings.reset14, () => c.resetShotClock(14000))]),
         ]),
       ));
     });

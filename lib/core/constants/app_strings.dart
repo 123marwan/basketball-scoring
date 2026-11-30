@@ -89,6 +89,12 @@ class AppStrings {
   static const review = 'مراجعة';
   static const tie = 'تعادل';
   static const activeLineup = 'التشكيلة النشطة';
+  static const fouledOut = 'خرج بـ 5 أخطاء';
+  static const fouledOutShort = 'خارج';
+  static const removePointAction = 'خصم نقطة';
   static const editPlayerName = 'تعديل اسم اللاعب';
   static const save = 'حفظ';
+  static const scoreInputMethod = 'طريقة إدخال النقاط';
+  static const scrollMode = 'سحب';
+  static const buttonsMode = 'أزرار';
 }
