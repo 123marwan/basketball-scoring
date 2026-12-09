@@ -56,7 +56,7 @@ jobs:
       - name: Build APK
         run: |
           flutter pub get
-          flutter build apk --release
+          flutter build apk --release --android-skip-build-dependency-validation
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0
